@@ -1,532 +1,86 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Web AR 防凍結修復版 (排版與手勢終極優化)</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', sans-serif;
-            background-color: #000;
-            color: white;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            height: 100vh;
-            overflow: hidden;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Web AR 多圖層版・圖片左右翻轉</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#080a0e;color:#f4f6fa;font:14px system-ui,'Segoe UI',sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden} button,label.import{font:inherit;color:inherit;border:0;border-radius:9px;background:#292f3b;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 12px;white-space:nowrap} button:disabled{opacity:.35;cursor:default} button:focus-visible,label:focus-visible{outline:2px solid #65aaff;outline-offset:2px} .primary,label.import{background:#1765d8} .snap{background:#a94f09} .danger{color:#ff9c9c} [hidden]{display:none!important}
+.viewport{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden;touch-action:none} #webcam{display:none} #output_canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;cursor:grab;touch-action:none} #output_canvas:active{cursor:grabbing} .status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:85%;width:max-content;background:#10151de8;border:1px solid #424b5c;border-radius:12px;padding:16px;text-align:center;pointer-events:none;white-space:pre-line} .top{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none} .top>*{pointer-events:auto} .tag{background:#111925cf;padding:7px 10px;border-radius:8px;font-size:12px;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .adjust{position:absolute;right:8px;top:54px;display:grid;gap:5px;background:#141922ed;border:1px solid #434b59;border-radius:12px;padding:8px;max-width:calc(100% - 16px);max-height:calc(100% - 62px);overflow:auto;touch-action:pan-y} .adj-row{display:grid;grid-template-columns:46px 32px 43px 32px 32px;gap:4px;align-items:center} .adj-row button{min-height:32px;height:32px;padding:0} .adj-row output{text-align:center;font-variant-numeric:tabular-nums} .adjust .reset-all{min-height:32px} .controls{flex:none;width:min(100%,860px);align-self:center;background:#141922;padding:8px 10px max(8px,env(safe-area-inset-bottom));display:grid;gap:7px} .actions,.layer-actions{display:flex;gap:6px;align-items:center} .actions>*{flex:1;min-width:0;padding-inline:5px} .actions input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden} .actions label:focus-within{outline:2px solid #65aaff} .summary{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#b8c1d2;font-size:12px} .summary span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis} .asset-bar{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 5px;min-height:76px;scrollbar-width:thin;touch-action:pan-x} .asset{position:relative;flex:0 0 76px;min-width:0;border:1px solid #454e5d;border-radius:10px;background:#202735;padding:3px;display:grid;gap:3px} .asset.selected{border:2px solid #65aaff;padding:2px;background:#203b61} .asset.inactive .thumb img{opacity:.35} .asset .thumb{min-height:0;height:43px;padding:0;background:repeating-conic-gradient(#d4d9e1 0 25%,#f7f8fa 0 50%) 0/12px 12px;overflow:hidden;border-radius:5px;width:100%} .thumb img{width:100%;height:100%;object-fit:contain;pointer-events:none} .asset .eye{position:absolute;right:1px;top:1px;width:30px;height:28px;min-height:0;padding:0;background:#121821e8;border:1px solid #58647a;font-size:14px} .asset .name{font-size:10px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .layer-actions{overflow-x:auto;scrollbar-width:thin;min-height:34px} .layer-actions button{min-height:34px;padding:5px 9px;font-size:12px;flex:1} .hint{font-size:11px;color:#aab5c7;text-align:center;line-height:1.3} .toast{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);background:#182534ee;border:1px solid #50617a;padding:8px 12px;border-radius:8px;max-width:95%;text-align:center;pointer-events:none} .flash{position:fixed;inset:0;background:white;opacity:.72;pointer-events:none;z-index:1000;animation:flash .18s forwards}@keyframes flash{to{opacity:0}} @media(max-height:520px){.hint{display:none}.controls{gap:3px;padding-top:4px}.asset-bar{min-height:62px}.asset .thumb{height:33px}.actions button,.actions label{min-height:34px}.adjust{top:48px;max-height:calc(100% - 50px)}}
 
-        .viewport {
-            position: relative;
-            width: 100%;
-            max-width: 100%;
-            flex-grow: 1;
-            background: #000;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            touch-action: none;
-            cursor: grab; 
-        }
-        
-        .viewport:active {
-            cursor: grabbing;
-        }
-
-        #webcam { display: none; }
-        
-        #output_canvas { 
-            max-width: 100%; 
-            max-height: 100%;
-            object-fit: contain;
-        }
-
-        .adjust-panel {
-            position: absolute;
-            top: 10px; right: 10px;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 10px 15px;
-            border-radius: 12px;
-            z-index: 100;
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(255,255,255,0.2);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            cursor: default; 
-        }
-
-        .adj-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .adj-row .label { min-width: 50px; font-size: 14px; }
-        .adj-row .val { min-width: 35px; text-align: center; font-size: 14px; font-weight: bold; }
-        
-        .adj-btn {
-            background: #444; color: white;
-            border: none; border-radius: 6px;
-            width: 32px; height: 32px;
-            font-size: 16px; font-weight: bold;
-            cursor: pointer;
-            display: flex; justify-content: center; align-items: center;
-        }
-        .adj-btn:active { background: #666; transform: scale(0.9); }
-        .adj-btn.reset { background: #d32f2f; font-size: 14px; }
-
-        .controls {
-            width: 100%;
-            max-width: 600px; 
-            background: #111;
-            padding: 10px;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 101;
-            padding-bottom: env(safe-area-inset-bottom, 20px);
-        }
-
-        /* 讓按鈕排在同一行 */
-        .btn-group { 
-            display: flex; 
-            gap: 8px; 
-            width: 100%;
-        }
-        
-        .action-btn {
-            padding: 12px 5px; /* 稍微減少左右 padding 以適應小螢幕 */
-            border-radius: 8px;
-            border: none;
-            background: #333;
-            color: white;
-            font-size: 14px;
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            white-space: nowrap; /* 避免字換行 */
-        }
-        
-        .action-btn.primary { background-color: #007bff; }
-        .action-btn.snap { background-color: #ff9800; font-weight: bold; flex: 1.2; }
-        .action-btn:active { transform: scale(0.95); }
-
-        .asset-bar {
-            display: flex; gap: 10px; overflow-x: auto;
-            padding: 5px 0; background: #111;
-        }
-        .asset-item {
-            width: 50px; height: 50px;
-            border-radius: 8px; border: 2px solid #444;
-            background: #fff; object-fit: contain; flex-shrink: 0;
-            cursor: pointer;
-        }
-        .asset-item.active { border-color: #007bff; transform: scale(1.1); }
-
-        #fileInput { display: none; }
-        
-        #status { 
-            position: absolute; top: 50%; left: 50%; 
-            transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.8);
-            padding: 20px; border-radius: 10px;
-            text-align: center; z-index: 200;
-            pointer-events: none; 
-        }
-        
-        #debug {
-            position: absolute; bottom: 10px; right: 10px;
-            font-size: 10px; color: yellow; z-index: 500;
-            pointer-events: none;
-        }
-    </style>
+#flipLayer[aria-pressed="true"]{background:#225b9f;color:#fff;box-shadow:inset 0 0 0 1px #82baff}.asset.flipped .name::before{content:"⇄ ";color:#82baff}.layer-actions button{flex:1 0 auto}
+</style>
 </head>
 <body>
-
-    <div id="status">系統啟動中...</div>
-    <div id="debug">FPS: 0</div>
-
-    <div class="viewport" id="viewportArea">
-        <div class="adjust-panel">
-            <div class="adj-row">
-                <span class="label">↕️ 上下</span>
-                <button class="adj-btn" id="btnYMinus">-</button>
-                <span class="val" id="valY">-80</span>
-                <button class="adj-btn" id="btnYPlus">+</button>
-                <button class="adj-btn reset" id="btnYReset" title="回到原位">↺</button>
-            </div>
-            <div class="adj-row">
-                <span class="label">↔️ 左右</span>
-                <button class="adj-btn" id="btnXMinus">-</button>
-                <span class="val" id="valX">0</span>
-                <button class="adj-btn" id="btnXPlus">+</button>
-                <button class="adj-btn reset" id="btnXReset" title="回到原位">↺</button>
-            </div>
-            <div class="adj-row">
-                <span class="label">🔍 縮放</span>
-                <button class="adj-btn" id="btnSMinus">-</button>
-                <span class="val" id="valScale">2.5</span>
-                <button class="adj-btn" id="btnSPlus">+</button>
-                <button class="adj-btn reset" id="btnSReset" title="回到原位">↺</button>
-            </div>
-        </div>
-
-        <video id="webcam" autoplay muted playsinline webkit-playsinline></video>
-        <canvas id="output_canvas"></canvas>
-    </div>
-
-    <!-- 合併按鈕成一排 -->
-    <div class="controls">
-        <div class="btn-group">
-            <button class="action-btn" id="switchCamBtn">🔄 切換</button>
-            <label for="fileInput" class="action-btn primary">📂 匯入</label>
-            <input type="file" id="fileInput" multiple accept="image/*">
-            <button class="action-btn snap" id="snapButton" disabled>📸 拍照</button>
-        </div>
-
-        <div class="asset-bar" id="assetBar">
-            <img src="https://cdn-icons-png.flaticon.com/512/1864/1864514.png" class="asset-item active" crossorigin="anonymous">
-            <img src="https://cdn-icons-png.flaticon.com/512/616/616430.png" class="asset-item" crossorigin="anonymous">
-        </div>
-    </div>
-
-    <script type="module">
-        import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0";
-
-        const video = document.getElementById("webcam");
-        const canvas = document.getElementById("output_canvas");
-        const ctx = canvas.getContext("2d");
-        const statusText = document.getElementById("status");
-        const switchCamBtn = document.getElementById("switchCamBtn");
-        const snapButton = document.getElementById("snapButton");
-        const assetBar = document.getElementById("assetBar");
-        const debugText = document.getElementById("debug");
-
-        const valY = document.getElementById("valY");
-        const valX = document.getElementById("valX");
-        const valScale = document.getElementById("valScale");
-
-        let faceLandmarker;
-        let lastVideoTime = -1;
-        let activeImage = assetBar.children[0];
-        let imageSettingsMap = new Map();
-        
-        let useFrontCamera = true; 
-        let currentStream = null;
-        let isPredicting = false;
-        let frameCount = 0; 
-
-        // ==========================================
-        // 1. 狀態管理與 UI 更新 (按鈕控制)
-        // ==========================================
-        let currentSettings = { x: 0, y: -80, s: 250 };
-        const STEP_POS = 10;   
-        const STEP_SCALE = 10; 
-
-        function updateSettings(newX, newY, newS) {
-            currentSettings.x = Math.max(-200, Math.min(200, newX));
-            currentSettings.y = Math.max(-300, Math.min(300, newY));
-            currentSettings.s = Math.max(10, Math.min(500, newS));
-            
-            valX.innerText = currentSettings.x.toFixed(0);
-            valY.innerText = currentSettings.y.toFixed(0);
-            valScale.innerText = (currentSettings.s / 100).toFixed(1);
-
-            if(activeImage) {
-                imageSettingsMap.set(activeImage.src, { x: currentSettings.x, y: currentSettings.y, s: currentSettings.s });
-            }
-        }
-
-        document.getElementById("btnYMinus").onclick = () => updateSettings(currentSettings.x, currentSettings.y - STEP_POS, currentSettings.s);
-        document.getElementById("btnYPlus").onclick  = () => updateSettings(currentSettings.x, currentSettings.y + STEP_POS, currentSettings.s);
-        document.getElementById("btnYReset").onclick = () => updateSettings(currentSettings.x, -80, currentSettings.s);
-
-        document.getElementById("btnXMinus").onclick = () => updateSettings(currentSettings.x - STEP_POS, currentSettings.y, currentSettings.s);
-        document.getElementById("btnXPlus").onclick  = () => updateSettings(currentSettings.x + STEP_POS, currentSettings.y, currentSettings.s);
-        document.getElementById("btnXReset").onclick = () => updateSettings(0, currentSettings.y, currentSettings.s);
-
-        document.getElementById("btnSMinus").onclick = () => updateSettings(currentSettings.x, currentSettings.y, currentSettings.s - STEP_SCALE);
-        document.getElementById("btnSPlus").onclick  = () => updateSettings(currentSettings.x, currentSettings.y, currentSettings.s + STEP_SCALE);
-        document.getElementById("btnSReset").onclick = () => updateSettings(currentSettings.x, currentSettings.y, 250);
-
-        function setActive(img) {
-            document.querySelectorAll('.asset-item').forEach(e => e.classList.remove('active'));
-            img.classList.add('active');
-            activeImage = img;
-            const saved = imageSettingsMap.get(img.src);
-            if (saved) {
-                updateSettings(saved.x, saved.y, saved.s);
-            } else {
-                updateSettings(0, -80, 250); 
-            }
-        }
-        
-        document.querySelectorAll('.asset-item').forEach(img => {
-            img.onclick = () => setActive(img);
-        });
-
-        // ==========================================
-        // 2. 多平台手勢 (觸控拖曳縮放 + 滑鼠拖曳滾輪)
-        // ==========================================
-        const viewport = document.getElementById("viewportArea");
-        
-        let isDragging = false;
-        let startX = 0, startY = 0;
-        let initialDist = 0;
-        let initialScale = 0;
-
-        // --- A. 平板/手機 觸控事件 ---
-        viewport.addEventListener("touchstart", (e) => {
-            if(e.target.closest('.adjust-panel')) return;
-
-            if (e.touches.length === 1) {
-                isDragging = true;
-                startX = e.touches[0].clientX;
-                startY = e.touches[0].clientY;
-            } else if (e.touches.length === 2) {
-                isDragging = false;
-                initialDist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                initialScale = currentSettings.s;
-            }
-        }, { passive: false });
-
-        viewport.addEventListener("touchmove", (e) => {
-            if(e.target.closest('.adjust-panel')) return;
-            e.preventDefault(); 
-            
-            if (e.touches.length === 1 && isDragging) {
-                let dx = e.touches[0].clientX - startX;
-                const dy = e.touches[0].clientY - startY;
-                
-                // 【修復】如果是前鏡頭（畫面水平翻轉過），X軸的位移也要反過來
-                if (useFrontCamera) dx = -dx; 
-                
-                const sensitivity = 0.5; 
-                updateSettings(currentSettings.x + dx * sensitivity, currentSettings.y + dy * sensitivity, currentSettings.s);
-                startX = e.touches[0].clientX;
-                startY = e.touches[0].clientY;
-                
-            } else if (e.touches.length === 2) {
-                const currentDist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                const scaleDiff = currentDist - initialDist;
-                updateSettings(currentSettings.x, currentSettings.y, initialScale + scaleDiff * 1.5);
-            }
-        }, { passive: false });
-
-        viewport.addEventListener("touchend", (e) => {
-            if (e.touches.length < 2) initialDist = 0;
-            if (e.touches.length === 0) isDragging = false;
-        });
-
-        // --- B. 電腦 滑鼠事件 ---
-        viewport.addEventListener("mousedown", (e) => {
-            if(e.target.closest('.adjust-panel')) return;
-            isDragging = true;
-            startX = e.clientX;
-            startY = e.clientY;
-        });
-
-        viewport.addEventListener("mousemove", (e) => {
-            if (!isDragging) return;
-            if(e.target.closest('.adjust-panel')) return;
-            
-            let dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            
-            // 【修復】如果是前鏡頭（畫面水平翻轉過），X軸的位移也要反過來
-            if (useFrontCamera) dx = -dx; 
-            
-            const sensitivity = 0.5; 
-            updateSettings(currentSettings.x + dx * sensitivity, currentSettings.y + dy * sensitivity, currentSettings.s);
-            
-            startX = e.clientX;
-            startY = e.clientY;
-        });
-
-        window.addEventListener("mouseup", () => { 
-            isDragging = false; 
-        });
-
-        viewport.addEventListener("wheel", (e) => {
-            if(e.target.closest('.adjust-panel')) return;
-            e.preventDefault(); 
-            const zoomSensitivity = 0.5; 
-            const newScale = currentSettings.s - (e.deltaY * zoomSensitivity);
-            updateSettings(currentSettings.x, currentSettings.y, newScale);
-        }, { passive: false });
-
-        // ==========================================
-        // 3. 初始化 AI 與相機
-        // ==========================================
-        async function init() {
-            try {
-                const filesetResolver = await FilesetResolver.forVisionTasks(
-                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm"
-                );
-                faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
-                    baseOptions: {
-                        modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
-                        delegate: "GPU"
-                    },
-                    runningMode: "VIDEO",
-                    numFaces: 3 
-                });
-                startCamera();
-            } catch (e) {
-                statusText.innerHTML = "系統錯誤: " + e;
-            }
-        }
-
-        async function startCamera() {
-            statusText.style.display = "block";
-            statusText.innerText = "啟動相機...";
-            
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-            }
-
-            const constraints = {
-                video: {
-                    facingMode: useFrontCamera ? "user" : "environment",
-                    width: { ideal: 640 }, 
-                    height: { ideal: 480 }
-                }
-            };
-
-            try {
-                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-                video.srcObject = currentStream;
-                
-                video.onloadedmetadata = () => { video.play(); };
-
-                video.onloadeddata = () => {
-                    statusText.style.display = "none";
-                    snapButton.disabled = false;
-                    if(!isPredicting) {
-                        isPredicting = true;
-                        predictWebcam();
-                    }
-                };
-            } catch (err) {
-                statusText.innerHTML = "相機失敗<br>" + err.name;
-            }
-        }
-
-        // ==========================================
-        // 4. 預測迴圈與繪製
-        // ==========================================
-        async function predictWebcam() {
-            if (video.paused) {
-                try { await video.play(); } catch(e) {}
-            }
-
-            if (video.videoWidth > 0 && video.videoHeight > 0) {
-                if(canvas.width !== video.videoWidth || canvas.height !== video.videoHeight){
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                }
-
-                let startTimeMs = performance.now();
-                if (lastVideoTime !== video.currentTime) {
-                    lastVideoTime = video.currentTime;
-                    
-                    const results = faceLandmarker.detectForVideo(video, startTimeMs);
-                    
-                    ctx.save();
-                    if(useFrontCamera) {
-                        ctx.translate(canvas.width, 0);
-                        ctx.scale(-1, 1);
-                    }
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-                    if (results.faceLandmarks && activeImage) {
-                        for (const landmarks of results.faceLandmarks) {
-                            drawOverlay(landmarks);
-                        }
-                    }
-                    ctx.restore();
-                    
-                    frameCount++;
-                    if(frameCount % 30 === 0) debugText.innerText = "Run: " + Math.round(startTimeMs/1000) + "s";
-                }
-            }
-            
-            window.requestAnimationFrame(predictWebcam);
-        }
-
-        function drawOverlay(landmarks) {
-            const w = canvas.width;
-            const h = canvas.height;
-            const top = landmarks[10]; 
-            const left = landmarks[234];
-            const right = landmarks[454];
-
-            const faceW = Math.hypot((right.x - left.x) * w, (right.y - left.y) * h);
-            const angle = Math.atan2((right.y - left.y) * h, (right.x - left.x) * w);
-
-            const scaleVal = currentSettings.s / 100;
-            const offYVal = currentSettings.y / 100;
-            const offXVal = currentSettings.x / 100;
-            const imgAspect = activeImage.naturalWidth / activeImage.naturalHeight;
-            const drawWidth = faceW * scaleVal;
-            const drawHeight = drawWidth / imgAspect;
-
-            ctx.save();
-            ctx.translate(top.x * w, top.y * h);
-            ctx.rotate(angle);
-            ctx.drawImage(activeImage, (-drawWidth/2) + faceW*offXVal, faceW*offYVal, drawWidth, drawHeight);
-            ctx.restore();
-        }
-
-        // ==========================================
-        // 5. 事件綁定
-        // ==========================================
-        switchCamBtn.addEventListener("click", () => {
-            useFrontCamera = !useFrontCamera;
-            startCamera();
-        });
-        
-        snapButton.addEventListener("click", () => {
-            const flash = document.createElement("div");
-            Object.assign(flash.style, {
-                position: "fixed", top: 0, left: 0, width: "100%", height: "100%",
-                background: "white", opacity: 0.8, zIndex: 999
-            });
-            document.body.appendChild(flash);
-            setTimeout(() => flash.remove(), 100);
-
-            setTimeout(() => {
-                const link = document.createElement('a');
-                link.download = `AR-${Date.now()}.png`;
-                link.href = canvas.toDataURL("image/png");
-                link.click();
-            }, 200);
-        });
-
-        document.getElementById("fileInput").addEventListener("change", (e) => {
-            for (let file of e.target.files) {
-                const img = document.createElement("img");
-                img.src = URL.createObjectURL(file);
-                img.className = "asset-item";
-                img.onload = () => { img.onclick = () => setActive(img); };
-                assetBar.appendChild(img);
-                if(assetBar.children.length === 2) setActive(img); 
-            }
-        });
-
-        init();
-    </script>
+<div class="viewport" id="viewportArea">
+ <video id="webcam" autoplay muted playsinline></video><canvas id="output_canvas" width="640" height="480" aria-label="AR 相機畫面"></canvas>
+ <div class="top"><span class="tag" id="debug">準備中</span><button id="panelToggle" aria-expanded="false" aria-controls="adjustPanel">⚙ 微調</button></div>
+ <div id="adjustPanel" class="adjust" hidden>
+  <div class="adj-row"><span>上下</span><button data-key="y" data-delta="-5" aria-label="上移">−</button><output id="valY">−80</output><button data-key="y" data-delta="5" aria-label="下移">＋</button><button data-reset="y" aria-label="重設上下">↺</button></div>
+  <div class="adj-row"><span>左右</span><button data-key="x" data-delta="-5" aria-label="左移">−</button><output id="valX">0</output><button data-key="x" data-delta="5" aria-label="右移">＋</button><button data-reset="x" aria-label="重設左右">↺</button></div>
+  <div class="adj-row"><span>大小</span><button data-key="s" data-delta="-10" aria-label="縮小">−</button><output id="valScale">2.50</output><button data-key="s" data-delta="10" aria-label="放大">＋</button><button data-reset="s" aria-label="重設大小">↺</button></div>
+  <div class="adj-row"><span>旋轉</span><button data-key="r" data-delta="-5" aria-label="向左旋轉">−</button><output id="valR">0°</output><button data-key="r" data-delta="5" aria-label="向右旋轉">＋</button><button data-reset="r" aria-label="重設旋轉">↺</button></div>
+  <div class="adj-row"><span>透明度</span><button data-key="a" data-delta="-10" aria-label="降低透明度數值">−</button><output id="valA">100%</output><button data-key="a" data-delta="10" aria-label="提高透明度數值">＋</button><button data-reset="a" aria-label="重設透明度">↺</button></div>
+  <button class="reset-all" id="resetAll">重設選中圖片</button>
+ </div>
+ <div class="status" id="status">系統啟動中…</div><div id="toast" class="toast" role="status" hidden></div>
+</div>
+<section class="controls" aria-label="相機與圖層控制">
+ <div class="actions"><button id="switchCamBtn" disabled>🔄 切換</button><label class="import">＋ 匯入<input type="file" id="fileInput" multiple accept="image/*"></label><button class="snap" id="snapButton" disabled>📸 拍照</button></div>
+ <div class="summary"><span id="count">顯示 0 張</span><span id="selectedName">尚未選取圖片</span></div>
+ <div id="assetBar" class="asset-bar" aria-label="圖層列表"></div>
+ <div class="layer-actions"><button id="flipLayer" aria-pressed="false" title="只左右翻轉選中的圖片">⇄ 左右翻轉</button><button id="moveDown">後移</button><button id="moveUp">前移</button><button id="toggleAll">全部隱藏</button><button id="deleteLayer" class="danger">刪除選中</button></div>
+ <div class="hint">點縮圖選取／加入畫面・⇄ 左右翻轉選中圖片・眼睛開關顯示・拖曳移動・雙指／滾輪縮放</div>
+</section>
+<script type="module">
+const $=id=>document.getElementById(id), video=$('webcam'), canvas=$('output_canvas'), ctx=canvas.getContext('2d'), bar=$('assetBar'), status=$('status'), debug=$('debug');
+const DEFAULT=Object.freeze({x:0,y:-80,s:250,r:0,a:100,flip:false});
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+let layers=[],selectedId=null,nextId=0, dirty=true, mirror=true, desiredFront=true, stream=null, switching=false, faceLandmarker=null, backend='', ready=false, running=false, loopId=0, lastVideoTime=-1,lastDetect=-Infinity, lastRenderTime=-1, faces=[], lastFaces=[], hitAreas=[], lastStats=0, drawFrames=0, aiFrames=0, detectErrors=0, toastTimer=0, importBusy=false, disposed=false;
+const active=()=>layers.find(l=>l.id===selectedId);
+const visible=()=>layers.filter(l=>l.visible && l.img.naturalWidth>0);
+function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2800)}
+function setStatus(msg){status.textContent=msg;status.hidden=!msg}
+function newLayer(img,name,show,settings={},url=null,preset=false){return {id:++nextId,img,name,visible:show,settings:{...DEFAULT,...settings},base:{...DEFAULT,...settings},url,preset}}
+function select(id,show=true,scroll=false){const l=layers.find(x=>x.id===id);if(!l)return;selectedId=id;if(show)l.visible=true;dirty=true;updateUI();if(scroll)l.card?.scrollIntoView({block:'nearest',inline:'nearest'});}
+function makeCard(l){const card=document.createElement('div');card.className='asset';card.dataset.id=l.id;const thumb=document.createElement('button');thumb.className='thumb';thumb.title=l.name;thumb.setAttribute('aria-label','選取 '+l.name);const img=document.createElement('img');img.alt='';img.src=l.img.src;thumb.append(img);const eye=document.createElement('button');eye.className='eye';const name=document.createElement('span');name.className='name';name.textContent=l.name;name.title=l.name;card.append(thumb,eye,name);thumb.onclick=()=>select(l.id);eye.onclick=()=>{l.visible=!l.visible;if(l.visible)selectedId=l.id;dirty=true;updateUI()};l.card=card;l.eye=eye;l.thumb=thumb;return card}
+function renderBar(){const fragment=document.createDocumentFragment();for(const l of layers)fragment.append(l.card||makeCard(l));bar.replaceChildren(fragment);updateUI()}
+function updateUI(){const l=active(), s=l?.settings||DEFAULT;for(const item of layers){item.card?.classList.toggle('selected',item.id===selectedId);item.card?.classList.toggle('inactive',!item.visible);item.card?.classList.toggle('flipped',item.settings.flip);if(item.eye){item.eye.textContent=item.visible?'👁':'⊘';item.eye.title=item.visible?'隱藏圖片':'顯示圖片';item.eye.setAttribute('aria-label',(item.visible?'隱藏 ':'顯示 ')+item.name);item.eye.setAttribute('aria-pressed',String(item.visible));item.thumb.setAttribute('aria-pressed',String(item.id===selectedId))}}$('count').textContent=`顯示 ${layers.filter(x=>x.visible).length} / ${layers.length} 張`;$('selectedName').textContent=l?`選中：${l.name}${l.visible?'':'（隱藏）'}`:'尚未選取圖片';$('valX').textContent=Math.round(s.x);$('valY').textContent=Math.round(s.y);$('valScale').textContent=(s.s/100).toFixed(2);$('valR').textContent=Math.round(s.r)+'°';$('valA').textContent=Math.round(s.a)+'%';const i=layers.indexOf(l);$('moveDown').disabled=i<=0;$('moveUp').disabled=i<0||i===layers.length-1;$('deleteLayer').disabled=!l;$('flipLayer').disabled=!l;$('flipLayer').setAttribute('aria-pressed',String(!!l?.settings.flip));$('flipLayer').textContent=l?.settings.flip?'⇄ 已翻轉':'⇄ 左右翻轉';$('toggleAll').disabled=!layers.length;$('toggleAll').textContent=layers.some(x=>x.visible)?'全部隱藏':'全部顯示';$('adjustPanel').querySelectorAll('button').forEach(b=>b.disabled=!l)}
+$('flipLayer').onclick=()=>{const l=active();if(l)patch({flip:!l.settings.flip})};
+function patch(p){const l=active();if(!l)return;const s=l.settings;Object.assign(s,p);s.x=clamp(s.x,-600,600);s.y=clamp(s.y,-600,600);s.s=clamp(s.s,10,800);s.r=((s.r+180)%360+360)%360-180;s.a=clamp(s.a,10,100);dirty=true;updateUI()}
+$('panelToggle').onclick=()=>{const panel=$('adjustPanel');panel.hidden=!panel.hidden;$('panelToggle').setAttribute('aria-expanded',String(!panel.hidden))};
+$('adjustPanel').addEventListener('click',e=>{const b=e.target.closest('button'),l=active();if(!b||!l)return;if(b.dataset.key){const k=b.dataset.key;const dir=mirror&&(k==='x'||k==='r')?-1:1;patch({[k]:l.settings[k]+Number(b.dataset.delta)*dir})}else if(b.dataset.reset){const k=b.dataset.reset;patch({[k]:l.base[k]})}else if(b.id==='resetAll')patch({...l.base})});
+function reorder(dir){const i=layers.indexOf(active()),j=i+dir;if(i<0||j<0||j>=layers.length)return;[layers[i],layers[j]]=[layers[j],layers[i]];dirty=true;renderBar()}
+$('moveDown').onclick=()=>reorder(-1);$('moveUp').onclick=()=>reorder(1);$('toggleAll').onclick=()=>{const show=!layers.some(l=>l.visible);layers.forEach(l=>l.visible=show);dirty=true;updateUI()};
+$('deleteLayer').onclick=()=>{const i=layers.indexOf(active());if(i<0)return;const [l]=layers.splice(i,1);if(l.url)URL.revokeObjectURL(l.url);selectedId=layers[Math.min(i,layers.length-1)]?.id??null;dirty=true;renderBar();toast('已移除 '+l.name)};
+function loadImg(src,cross=false){return new Promise((resolve,reject)=>{const img=new Image();if(cross)img.crossOrigin='anonymous';img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('圖片讀取失敗'));img.src=src})}
+const fallbackSvg=(kind)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(kind===0?`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><path d="M12 46 50 85 65 22 100 68 135 22 150 85 188 46 170 108 30 108Z" fill="#ffcf4c" stroke="#d18112" stroke-width="5" stroke-linejoin="round"/><circle cx="65" cy="22" r="9" fill="#f94d73"/><circle cx="135" cy="22" r="9" fill="#f94d73"/></svg>`:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80"><g fill="#202737" stroke="#111" stroke-width="5"><rect x="7" y="12" width="82" height="57" rx="20"/><rect x="111" y="12" width="82" height="57" rx="20"/><path d="M88 32 Q100 19 112 32" fill="none"/></g></svg>`);
+async function addPresets(){const urls=['https://cdn-icons-png.flaticon.com/512/1864/1864514.png','https://cdn-icons-png.flaticon.com/512/616/616430.png']; const names=['預設圖片 1','預設圖片 2'];const result=await Promise.all(urls.map((u,i)=>Promise.race([loadImg(u,true),new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),4000))]).catch(()=>loadImg(fallbackSvg(i)))));if(disposed)return;const pres=result.map((img,i)=>newLayer(img,names[i],i===0&&!layers.length,{...(i?{y:5,s:110}:{})},null,true));layers.unshift(...pres);if(selectedId===null)selectedId=pres[0].id;dirty=true;renderBar()}
+$('fileInput').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length||importBusy)return;importBusy=true;$('fileInput').disabled=true;let added=[],failed=0;try{for(const file of files){if(disposed)break;const url=URL.createObjectURL(file);try{const img=await loadImg(url);if(disposed){URL.revokeObjectURL(url);break}const l=newLayer(img,file.name,true,{},url);layers.push(l);added.push(l)}catch(err){URL.revokeObjectURL(url);failed++}}if(added.length){selectedId=added.at(-1).id;dirty=true;renderBar();active()?.card?.scrollIntoView({block:'nearest',inline:'nearest'});toast(`已加入 ${added.length} 張${failed?'，'+failed+' 張無法讀取':''}；點縮圖可個別調整`)}else if(failed)toast('圖片無法讀取，請試用 PNG、JPG 或 WebP')}finally{importBusy=false;$('fileInput').disabled=false}});
+// 臉部座標以畫布原始座標保存，繪製時才鏡像。
+function facePose(lm){const w=canvas.width,h=canvas.height,t=lm[10],left=lm[234],right=lm[454];if(!t||!left||!right)return null;const dx=(right.x-left.x)*w,dy=(right.y-left.y)*h,fw=Math.hypot(dx,dy);if(!Number.isFinite(fw)||fw<2)return null;return {x:t.x*w,y:t.y*h,w:fw,angle:Math.atan2(dy,dx)}}
+function smoothFaces(raw){const available=[...lastFaces];const out=raw.map(f=>{let best=-1,min=Infinity;available.forEach((p,i)=>{const d=Math.hypot(f.x-p.x,f.y-p.y);if(d<min&&d<Math.max(f.w,p.w)*.75){min=d;best=i}});if(best<0)return f;const p=available.splice(best,1)[0];const weight=clamp(.32+min/Math.max(f.w,1)*1.4,.32,.9);const delta=Math.atan2(Math.sin(f.angle-p.angle),Math.cos(f.angle-p.angle));return{x:p.x+(f.x-p.x)*weight,y:p.y+(f.y-p.y)*weight,w:p.w+(f.w-p.w)*weight,angle:p.angle+delta*weight}});lastFaces=out;return out}
+function render(){if(video.readyState<2||!video.videoWidth)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);if(mirror){ctx.translate(canvas.width,0);ctx.scale(-1,1)}ctx.drawImage(video,0,0,canvas.width,canvas.height);hitAreas=[];const items=visible();for(const layer of items){const s=layer.settings;for(const f of faces){const dw=f.w*s.s/100,dh=dw*layer.img.naturalHeight/layer.img.naturalWidth;const x=f.w*s.x/100,y=f.w*s.y/100;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.translate(x,y+dh/2);ctx.rotate(s.r*Math.PI/180);if(s.flip)ctx.scale(-1,1);ctx.globalAlpha=s.a/100;ctx.drawImage(layer.img,-dw/2,-dh/2,dw,dh);ctx.restore();hitAreas.push({layer,f,x,y:y+dh/2,dw,dh,r:s.r*Math.PI/180})}}ctx.restore();dirty=false;drawFrames++}
+function canvasPoint(clientX,clientY){const rect=canvas.getBoundingClientRect();return{x:(clientX-rect.left)*canvas.width/Math.max(rect.width,1),y:(clientY-rect.top)*canvas.height/Math.max(rect.height,1)}}
+function hit(p){const x=mirror?canvas.width-p.x:p.x;let top=null;for(let i=hitAreas.length-1;i>=0;i--){const a=hitAreas[i],f=a.f;let dx=x-f.x,dy=p.y-f.y;const ca=Math.cos(f.angle),sa=Math.sin(f.angle);let lx=dx*ca+dy*sa-a.x,ly=-dx*sa+dy*ca-a.y;const c=Math.cos(a.r),s=Math.sin(a.r);if(Math.abs(lx*c+ly*s)<=a.dw/2&&Math.abs(-lx*s+ly*c)<=a.dh/2&&a.layer.visible&&layers.includes(a.layer)){if(a.layer.id===selectedId)return a;if(!top)top=a}}return top}
+const pointers=new Map();let gesture=null;
+function startGesture(){const ps=[...pointers.values()];if(!ps.length){gesture=null;return}const l=active();if(!l||!l.visible){gesture=null;return}const face=ps[0].face||faces[0]||{w:canvas.width/2,angle:0};const a=ps[0].p,b=ps[1]?.p;gesture={face,settings:{...l.settings},mid:b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:a,dist:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):1,n:Math.min(2,ps.length)}}
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(pointers.size>=2)return;e.preventDefault();const p=canvasPoint(e.clientX,e.clientY),h=hit(p);if(!pointers.size){if(h&&h.layer.id!==selectedId)select(h.layer.id,false);if(!active()?.visible)return}canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{p,face:h?.f});startGesture()});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gesture)return;const entry=pointers.get(e.pointerId);entry.p=canvasPoint(e.clientX,e.clientY);const ps=[...pointers.values()],a=ps[0].p,b=ps[1]?.p,g=gesture;const mid=b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:a;const dx=(mid.x-g.mid.x)*(mirror?-1:1),dy=mid.y-g.mid.y,ca=Math.cos(g.face.angle),sa=Math.sin(g.face.angle),k=100/Math.max(g.face.w,1);const changes={x:g.settings.x+(dx*ca+dy*sa)*k,y:g.settings.y+(-dx*sa+dy*ca)*k};if(b)changes.s=g.settings.s*Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))/g.dist;patch(changes)});
+function endPointer(e){if(pointers.delete(e.pointerId))startGesture()}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,endPointer);canvas.addEventListener('wheel',e=>{if(!active()?.visible)return;e.preventDefault();const d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);patch({s:active().settings.s*Math.exp(-clamp(d,-180,180)*.0025)})},{passive:false});
+async function initAI(){const {FaceLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0');const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm');let err;for(const delegate of ['GPU','CPU']){try{const detector=await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate},runningMode:'VIDEO',numFaces:3});if(disposed){detector.close();return}faceLandmarker=detector;backend=delegate;return}catch(e){err=e;console.warn(delegate,e)}}throw err}
+function stopLoop(){running=false;cancelAnimationFrame(loopId)}
+function stopStream(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ready=false;$('snapButton').disabled=true}
+function resetTracking(){faces=[];lastFaces=[];hitAreas=[];lastVideoTime=-1;lastRenderTime=-1;lastDetect=-Infinity;detectErrors=0;dirty=true;ctx.clearRect(0,0,canvas.width,canvas.height)}
+async function startCamera(front=desiredFront){if(switching||disposed)return;switching=true;$('switchCamBtn').disabled=true;stopLoop();stopStream();resetTracking();setStatus('啟動相機…');try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('請以 HTTPS 或 localhost 開啟並允許相機');let next;try{next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:front?'user':'environment'},width:{ideal:640},height:{ideal:480}}})}catch(e){if(!['OverconstrainedError','NotFoundError'].includes(e.name))throw e;next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:front?'user':'environment'},width:{ideal:640},height:{ideal:480}}})}if(disposed){next.getTracks().forEach(t=>t.stop());return}stream=next;video.srcObject=stream;await video.play();if(disposed)return;const settings=stream.getVideoTracks()[0].getSettings();mirror=settings.facingMode?settings.facingMode==='user':front;desiredFront=mirror;if(settings.facingMode&&mirror!==front)toast('裝置未提供指定鏡頭，已使用可用鏡頭');else if(!settings.facingMode)toast('裝置未回報鏡頭方向，請確認畫面');ready=true;setStatus('');$('snapButton').disabled=false;running=true;lastStats=performance.now();drawFrames=aiFrames=0;loopId=requestAnimationFrame(loop);stream.getVideoTracks()[0].addEventListener('ended',()=>{if(stream!==next)return;stopLoop();stopStream();setStatus('相機已中斷，請按切換重新啟動');$('switchCamBtn').disabled=false})}catch(e){stopStream();setStatus('相機啟動失敗：'+(e.name==='NotAllowedError'?'請允許相機權限':e.message||e.name)+'\n可按切換重試');console.error(e)}finally{switching=false;$('switchCamBtn').disabled=disposed}}
+function loop(now){if(!running||disposed)return;try{if(video.readyState>=2&&video.videoWidth>0){if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight;resetTracking()}const t=video.currentTime;const interval=backend==='CPU'?80:50;if(faceLandmarker&&layers.some(l=>l.visible)&&t!==lastVideoTime&&now-lastDetect>=interval){lastDetect=now;lastVideoTime=t;try{const result=faceLandmarker.detectForVideo(video,performance.now());faces=smoothFaces((result.faceLandmarks||[]).map(facePose).filter(Boolean));aiFrames++;detectErrors=0}catch(err){faces=[];lastFaces=[];if(++detectErrors===1)console.warn('追蹤暫時失敗',err)}dirty=true}else if(!layers.some(l=>l.visible)&&faces.length){faces=[];lastFaces=[];dirty=true}if(dirty||t!==lastRenderTime){render();lastRenderTime=t}if(now-lastStats>=1000){const sec=(now-lastStats)/1000;debug.textContent=`${backend} · ${Math.round(drawFrames/sec)} FPS · 辨識 ${Math.round(aiFrames/sec)} · ${faces.length} 人${detectErrors?' · 追蹤異常':''}`;drawFrames=aiFrames=0;lastStats=now}}}catch(err){console.warn('畫面更新暫時失敗',err)}finally{if(running)loopId=requestAnimationFrame(loop)}}
+$('switchCamBtn').onclick=()=>{if(!faceLandmarker){boot();return}startCamera(ready?!desiredFront:desiredFront)};
+$('snapButton').onclick=()=>{if(!ready)return;try{render();canvas.toBlob(blob=>{if(!blob){toast('拍照失敗，請重試');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.download=`AR-${Date.now()}.png`;a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)},'image/png');const flash=document.createElement('div');flash.className='flash';document.body.append(flash);setTimeout(()=>flash.remove(),200)}catch(e){toast('拍照失敗，請檢查圖片是否允許跨來源使用');console.error(e)}};
+let booting=false;async function boot(){if(booting||disposed)return;booting=true;$('switchCamBtn').disabled=true;setStatus('載入臉部辨識模型…');try{if(!faceLandmarker)await initAI();if(!disposed)await startCamera()}catch(e){setStatus('辨識模型載入失敗，請檢查網路後按切換重試。');console.error(e);$('switchCamBtn').disabled=false}finally{booting=false}}
+function cleanup(){disposed=true;stopLoop();stopStream();faceLandmarker?.close();layers.forEach(l=>{if(l.url)URL.revokeObjectURL(l.url)})}
+window.addEventListener('pagehide',e=>{if(!e.persisted)cleanup();else{stopLoop();stopStream()}});window.addEventListener('pageshow',e=>{if(e.persisted&&faceLandmarker)startCamera()});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopLoop();pointers.clear();gesture=null}else if(ready&&!running){running=true;lastStats=performance.now();drawFrames=aiFrames=0;loopId=requestAnimationFrame(loop)}});
+updateUI();addPresets().catch(console.warn);boot();
+</script>
 </body>
 </html>
